@@ -1,0 +1,103 @@
+#include <iostream>
+#include <string>
+#include <cmath>
+#include <algorithm>
+using namespace std;
+
+const int SIGN_BITS = 1;
+const int EXP_BITS  = 5;
+const int FRAC_BITS = 8;
+const int BIAS = (1 << (EXP_BITS - 1)) - 1;   // 15 for 5 exponent bits
+
+string toBinaryInteger(unsigned long long n) {
+    if (n == 0) return "0";
+    string s = "";
+    while (n > 0) {
+        s += char('0' + (n % 2));
+        n /= 2;
+    }
+    reverse(s.begin(), s.end());
+    return s;
+}
+
+string toBinaryFraction(long double frac, int bits) {
+    string s = "";
+    for (int i = 0; i < bits; i++) {
+        frac *= 2;
+        if (frac >= 1.0) {
+            s += '1';
+            frac -= 1.0;
+        } else {
+            s += '0';
+        }
+    }
+    return s;
+}
+
+string padRight(string s, int length) {
+    while ((int)s.length() < length) s += '0';
+    if ((int)s.length() > length) s = s.substr(0, length);
+    return s;
+}
+
+string toBinaryIntWithLength(int n, int bits) {
+    string s = "";
+    for (int i = bits - 1; i >= 0; i--) {
+        s += ((n >> i) & 1) ? '1' : '0';
+    }
+    return s;
+}
+
+string convertTo14Bit(long double value) {
+    if (value == 0.0) {
+        return "0 " + string(EXP_BITS, '0') + " " + string(FRAC_BITS, '0');
+    }
+
+    string sign = (value < 0) ? "1" : "0";
+    long double x = fabsl(value);
+
+    unsigned long long intPart = (unsigned long long)x;
+    long double fracPart = x - intPart;
+
+    string intBinary = toBinaryInteger(intPart);
+    string fracBinary = toBinaryFraction(fracPart, FRAC_BITS + 10);
+
+    int exponent = 0;
+    string normalizedBits;
+
+    if (intPart != 0) {
+        exponent = (int)intBinary.length() - 1;
+        normalizedBits = intBinary.substr(1) + fracBinary;
+    } else {
+        int firstOne = fracBinary.find('1');
+        if (firstOne == string::npos) {
+            return "0 " + string(EXP_BITS, '0') + " " + string(FRAC_BITS, '0');
+        }
+        exponent = -(firstOne + 1);
+        normalizedBits = fracBinary.substr(firstOne + 1);
+    }
+
+    int storedExponent = exponent + BIAS;
+
+    if (storedExponent < 0 || storedExponent >= (1 << EXP_BITS)) {
+        return "Overflow/Underflow: number cannot be represented in this 14-bit model";
+    }
+
+    string exponentBits = toBinaryIntWithLength(storedExponent, EXP_BITS);
+    string mantissaBits = padRight(normalizedBits, FRAC_BITS);
+
+    return sign + " " + exponentBits + " " + mantissaBits;
+}
+
+int main() {
+    long double number;
+
+    cout << "Enter a decimal floating-point number: ";
+    cin >> number;
+
+    string result = convertTo14Bit(number);
+
+    cout << "14-bit floating-point form: " << result << endl;
+
+    return 0;
+}
