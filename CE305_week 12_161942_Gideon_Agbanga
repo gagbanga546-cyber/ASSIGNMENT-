@@ -1,0 +1,84 @@
+#include <iostream>
+#include <string>
+#include <algorithm>
+using namespace std;
+
+// Convert character to value
+int charToValue(char c) {
+    if (isdigit(c)) return c - '0';
+    if (isalpha(c)) return toupper(c) - 'A' + 10;
+    return -1;
+}
+
+// Convert value to character
+char valueToChar(int v) {
+    if (v >= 0 && v <= 9) return v + '0';
+    return v - 10 + 'A';
+}
+
+// Check if number is valid for base
+bool isValid(string num, int base) {
+    for (char c : num) {
+        int val = charToValue(c);
+        if (val < 0 || val >= base)
+            return false;
+    }
+    return true;
+}
+
+// Convert from base → decimal
+int toDecimal(string num, int base) {
+    int result = 0;
+    for (char c : num) {
+        result = result * base + charToValue(c);
+    }
+    return result;
+}
+
+// Convert from decimal → new base
+string fromDecimal(int num, int base) {
+    if (num == 0) return "0";
+
+    string result = "";
+    while (num > 0) {
+        int rem = num % base;
+        result += valueToChar(rem);
+        num /= base;
+    }
+    reverse(result.begin(), result.end());
+    return result;
+}
+
+int main() {
+    string number;
+    int baseFrom, baseTo;
+
+    cout << "Enter number: ";
+    cin >> number;
+
+    cout << "Enter current base: ";
+    cin >> baseFrom;
+
+    cout << "Enter new base: ";
+    cin >> baseTo;
+
+    // Check base range
+    if (baseFrom < 2 || baseFrom > 36 || baseTo < 2 || baseTo > 36) {
+        cout << "Error: Base must be between 2 and 36.\n";
+        return 0;
+    }
+
+    // Validate number
+    if (!isValid(number, baseFrom)) {
+        cout << "Error: Invalid number for base " << baseFrom << ".\n";
+        return 0;
+    }
+
+    // Convert
+    int decimal = toDecimal(number, baseFrom);
+    string result = fromDecimal(decimal, baseTo);
+
+    cout << "Converted result: " << result << endl;
+
+    return 0;
+}
